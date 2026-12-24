@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六爻摇卦</title>
+<meta name="claude:search" content="六爻摇卦工具：点击按钮用三枚铜钱依次摇出六爻，得到本卦、变卦和动爻。随机源为浏览器加密级随机数。深色背景配金色线条，是传统占卜风格的单页小工具，也叫金钱卦、摇铜钱起卦。">
+
+<style>
+:root{--bg:#14110d;--card:#1f1a13;--gold:#d9b25f;--gold2:#8a6d2f;--ink:#efe6d2;--mute:#9a8f78;--red:#d8553f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a2115,var(--bg));color:var(--ink);font-family:"Noto Serif SC","Songti SC","STSong",serif;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{text-align:center;letter-spacing:.5em;color:var(--gold);font-weight:600;margin:6px 0 4px;font-size:30px}
+.sub{text-align:center;color:var(--mute);font-size:13px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid #3a2f1d;border-radius:14px;padding:18px;margin-bottom:16px}
+input[type=text]{width:100%;background:#120f0a;border:1px solid #3a2f1d;color:var(--ink);padding:11px 12px;border-radius:8px;font:inherit;font-size:15px}
+.coins{display:flex;gap:18px;justify-content:center;margin:6px 0 14px;min-height:110px}
+.cw{display:flex;flex-direction:column;align-items:center;gap:6px;perspective:700px}
+.coin{width:84px;height:84px;position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.7,.3,1);filter:drop-shadow(0 6px 8px #000a)}
+.coin .f{position:absolute;inset:0;backface-visibility:hidden}
+.coin .f svg{width:100%;height:100%;display:block}
+.coin .bk{transform:rotateY(180deg)}
+.cap{font-size:12px;color:var(--mute);height:16px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{background:linear-gradient(#e4be6e,#b48a38);color:#2a1d05;border:0;padding:11px 22px;border-radius:9px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold2)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.prog{text-align:center;color:var(--mute);font-size:13px;margin-bottom:10px}
+.yaos{display:grid;gap:8px}
+.yao{display:grid;grid-template-columns:54px 1fr 90px;align-items:center;gap:10px;opacity:.28}
+.yao.on{opacity:1}
+.yao .nm{color:var(--mute);font-size:13px;text-align:right}
+.yao .info{font-size:13px;color:var(--mute)}
+.yao .info b{color:var(--ink)}
+.line{display:flex;gap:14%;height:16px}
+.line i{flex:1;background:var(--gold);border-radius:3px}
+.line.yin i:first-child,.line.yin i:last-child{flex:0 0 43%}
+.line.yin i{background:var(--gold)}
+.line.yin{gap:14%}
+.line.mv i{background:var(--red)}
+.line.solid{display:block}
+.line.solid i{display:block;width:100%;height:16px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.res{grid-template-columns:1fr}.yao{grid-template-columns:44px 1fr 74px}}
+.hx h3{margin:0 0 2px;color:var(--gold);font-size:22px;text-align:center}
+.hx .tri{text-align:center;color:var(--mute);font-size:13px;margin-bottom:12px}
+.hx .gl{display:grid;gap:7px;padding:0 6px}
+.hx .gl .line{height:14px}
+.hx .gl .line.solid i{height:14px}
+.mvtxt{margin-top:12px;text-align:center;font-size:14px}
+.mvtxt em{color:var(--red);font-style:normal}
+.note{color:var(--mute);font-size:12px;line-height:1.7;margin-top:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>六爻摇卦</h1>
+  <div class="sub">三枚铜钱 · 六次起爻 · 密码学级真随机 (crypto.getRandomValues)</div>
+
+  <div class="card">
+    <input type="text" id="q" placeholder="所问何事（可选，心中默念亦可）" maxlength="80">
+  </div>
+
+  <div class="card">
+    <div class="prog" id="prog">尚未起卦，共需摇 6 次，自初爻起</div>
+    <div class="coins" id="coins"></div>
+    <div class="btns">
+      <button id="one">摇一爻</button>
+      <button id="all" class="ghost">一键摇满六爻</button>
+      <button id="reset" class="ghost">重新起卦</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="yaos" id="yaos"></div>
+  </div>
+
+  <div class="card hide" id="result">
+    <div class="res">
+      <div class="hx" id="ben"></div>
+      <div class="hx" id="bian"></div>
+    </div>
+    <div class="mvtxt" id="mvtxt"></div>
+    <div class="btns" style="margin-top:14px"><button class="ghost" id="copy">复制结果</button></div>
+  </div>
+
+  <div class="note">
+    规则：每爻掷三枚铜钱，字面（阴）计 2，背面（阳）计 3，三数相加。6 = 老阴（变）、7 = 少阳、8 = 少阴、9 = 老阳（变）。自下而上依次得初爻至上爻。老阳、老阴为动爻，动则阴阳互变，得变卦。随机源为浏览器 CSPRNG，每枚铜钱取 1 个随机比特，正反概率严格各 1/2，不做任何加权或记忆。本站只负责起卦，不含纳甲、六亲、六神、世应排盘。
+  </div>
+</div>
+
+<script>
+// ---------- 真随机：每枚铜钱 1 bit ----------
+function coin(){ // 返回 3(阳/背) 或 2(阴/字)
+  const b = new Uint8Array(1);
+  crypto.getRandomValues(b);
+  return (b[0] & 1) ? 3 : 2;
+}
+
+// ---------- 八卦与六十四卦（下爻在前，1=阳） ----------
+const TRI = {"111":"乾","110":"兑","101":"离","100":"震","011":"巽","010":"坎","001":"艮","000":"坤"};
+const TRIX = {"乾":"天","兑":"泽","离":"火","震":"雷","巽":"风","坎":"水","艮":"山","坤":"地"};
+// HEX[下卦][上卦]
+const HEX = {
+ 乾:{乾:"乾为天",坤:"地天泰",震:"雷天大壮",巽:"风天小畜",坎:"水天需",离:"火天大有",艮:"山天大畜",兑:"泽天夬"},
+ 坤:{乾:"天地否",坤:"坤为地",震:"雷地豫",巽:"风地观",坎:"水地比",离:"火地晋",艮:"山地剥",兑:"泽地萃"},
+ 震:{乾:"天雷无妄",坤:"地雷复",震:"震为雷",巽:"风雷益",坎:"水雷屯",离:"火雷噬嗑",艮:"山雷颐",兑:"泽雷随"},
+ 巽:{乾:"天风姤",坤:"地风升",震:"雷风恒",巽:"巽为风",坎:"水风井",离:"火风鼎",艮:"山风蛊",兑:"泽风大过"},
+ 坎:{乾:"天水讼",坤:"地水师",震:"雷水解",巽:"风水涣",坎:"坎为水",离:"火水未济",艮:"山水蒙",兑:"泽水困"},
+ 离:{乾:"天火同人",坤:"地火明夷",震:"雷火丰",巽:"风火家人",坎:"水火既济",离:"离为火",艮:"山火贲",兑:"泽火革"},
+ 艮:{乾:"天山遁",坤:"地山谦",震:"雷山小过",巽:"风山渐",坎:"水山蹇",离:"火山旅",艮:"艮为山",兑:"泽山咸"},
+ 兑:{乾:"天泽履",坤:"地泽临",震:"雷泽归妹",巽:"风泽中孚",坎:"水泽节",离:"火泽睽",艮:"山泽损",兑:"兑为泽"}
+};
+function hexName(bits){ // bits: 6 个 0/1，下→上
+  const lo = TRI[bits.slice(0,3).join("")], up = TRI[bits.slice(3).join("")];
+  return {name:HEX[lo][up], lo, up};
+}
+
+const YN = ["初爻","二爻","三爻","四爻","五爻","上爻"];
+const KIND = {6:"老阴",7:"少阳",8:"少阴",9:"老阳"};
+let lines = []; // {coins:[..], sum}
+
+const $ = id => document.getElementById(id);
+
+function lineEl(yang, mv, cls){
+  const d = document.createElement("div");
+  d.className = "line " + (yang ? "solid" : "yin") + (mv ? " mv" : "");
+  if(yang){ d.innerHTML = "<i></i>"; } else { d.innerHTML = "<i></i><i></i>"; }
+  return d;
+}
+
+function renderYaos(){
+  const box = $("yaos"); box.innerHTML = "";
+  for(let i=5;i>=0;i--){ // 上爻在上
+    const L = lines[i];
+    const row = document.createElement("div");
+    row.className = "yao" + (L ? " on" : "");
+    const nm = document.createElement("div"); nm.className="nm"; nm.textContent = YN[i];
+    row.appendChild(nm);
+    if(L){
+      const yang = L.sum===7 || L.sum===9, mv = L.sum===6 || L.sum===9;
+      row.appendChild(lineEl(yang, mv));
+      const info = document.createElement("div"); info.className="info";
+      info.innerHTML = "<b>"+KIND[L.sum]+"</b>"+(mv?(L.sum===9?" ○":" ×"):"");
+      row.appendChild(info);
+    } else {
+      const ph = document.createElement("div"); ph.className="line yin"; ph.innerHTML="<i></i><i></i>"; ph.style.opacity=.4;
+      row.appendChild(ph); row.appendChild(document.createElement("div"));
+    }
+    box.appendChild(row);
+  }
+}
+
+function coinFace(back){
+  const gid = "g"+(window.__g=(window.__g||0)+1);
+  const ch = back ? "" :
+    '<g font-family="KaiTi,STKaiti,serif" font-weight="700" font-size="21" fill="#2b1c06" text-anchor="middle">'+
+    '<text x="50" y="30">乾</text><text x="50" y="82">隆</text><text x="79" y="56">通</text><text x="21" y="56">宝</text></g>';
+  const mk = back ? '<g fill="#2b1c06" opacity=".75"><path d="M26 44a8 8 0 0 0 0 12a6 6 0 0 1 0-12z"/><path d="M74 44a8 8 0 0 1 0 12a6 6 0 0 0 0-12z"/></g>' : '';
+  return '<svg viewBox="0 0 100 100"><defs>'+
+    '<radialGradient id="'+gid+'" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#f3d68f"/><stop offset=".45" stop-color="#c79a45"/><stop offset="1" stop-color="#6e4e17"/></radialGradient></defs>'+
+    '<circle cx="50" cy="50" r="48" fill="url(#'+gid+')" stroke="#4a3410" stroke-width="1.5"/>'+
+    '<circle cx="50" cy="50" r="42" fill="none" stroke="#4a3410" stroke-width="1.6" opacity=".8"/>'+
+    '<circle cx="50" cy="50" r="46" fill="none" stroke="#fbe7ad" stroke-width=".8" opacity=".6"/>'+
+    '<rect x="39" y="39" width="22" height="22" fill="#14110d" stroke="#4a3410" stroke-width="2"/>'+
+    '<rect x="35" y="35" width="30" height="30" fill="none" stroke="#4a3410" stroke-width="1.4" opacity=".8"/>'+
+    ch+mk+'</svg>';
+}
+function makeCoin(v){ // v: 2 字面(阴) / 3 背面(阳) / null 未摇
+  const w = document.createElement("div"); w.className="cw";
+  const c = document.createElement("div"); c.className="coin";
+  c.innerHTML = '<div class="f">'+coinFace(false)+'</div><div class="f bk">'+coinFace(true)+'</div>';
+  const cap = document.createElement("div"); cap.className="cap"; cap.textContent = v? (v===3?"背 · 阳 3":"字 · 阴 2") : "";
+  w.append(c,cap);
+  if(v){
+    const end = (v===3 ? 1980 : 1800);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.style.transform = "translateY(0) rotateY("+end+"deg)"; }));
+    c.style.transform = "rotateY(0deg)";
+  }
+  return w;
+}
+function showCoins(cs){
+  const el = $("coins"); el.innerHTML = "";
+  cs.forEach(v=>el.appendChild(makeCoin(v)));
+}
+function idleCoins(){ const el=$("coins"); el.innerHTML=""; for(let i=0;i<3;i++) el.appendChild(makeCoin(null)); }
+
+function renderHex(host, title, bits, mvIdx){
+  const h = hexName(bits);
+  host.innerHTML = "";
+  const t = document.createElement("div"); t.style.cssText="text-align:center;color:#9a8f78;font-size:12px;margin-bottom:4px"; t.textContent=title;
+  const h3 = document.createElement("h3"); h3.textContent = h.name;
+  const tri = document.createElement("div"); tri.className="tri"; tri.textContent = "上"+h.up+"（"+TRIX[h.up]+"）　下"+h.lo+"（"+TRIX[h.lo]+"）";
+  const gl = document.createElement("div"); gl.className="gl";
+  for(let i=5;i>=0;i--) gl.appendChild(lineEl(bits[i]===1, mvIdx.includes(i)));
+  host.append(t,h3,tri,gl);
+  return h.name;
+}
+
+let lastText = "";
+function renderResult(){
+  const ben = lines.map(L => (L.sum===7||L.sum===9) ? 1 : 0);
+  const mv = []; lines.forEach((L,i)=>{ if(L.sum===6||L.sum===9) mv.push(i); });
+  const bian = ben.map((b,i)=> mv.includes(i) ? 1-b : b);
+  $("result").classList.remove("hide");
+  const n1 = renderHex($("ben"), "本卦", ben, mv);
+  let n2 = null;
+  if(mv.length){ n2 = renderHex($("bian"), "变卦", bian, []); $("bian").style.visibility="visible"; }
+  else { $("bian").innerHTML = "<div style='text-align:center;color:#9a8f78;padding-top:40px'>无动爻<br>不变，只看本卦</div>"; }
+  $("mvtxt").innerHTML = mv.length ? "动爻：<em>"+mv.map(i=>YN[i]).join("、")+"</em>　本卦 <b>"+n1+"</b> → 变卦 <b>"+n2+"</b>" : "六爻安静，本卦 <b>"+n1+"</b>";
+  const q = $("q").value.trim();
+  lastText = (q?("所问："+q+"\n"):"") + "时间："+new Date().toLocaleString("zh-CN")+"\n"
+    + lines.map((L,i)=>YN[i]+"："+KIND[L.sum]+"（"+L.coins.map(c=>c===3?"背":"字").join("")+"）").join("\n")
+    + "\n本卦："+n1 + (n2? "\n变卦："+n2+"\n动爻："+mv.map(i=>YN[i]).join("、") : "\n无动爻");
+}
+
+function toss(animate=true){
+  if(lines.length>=6) return false;
+  const cs = [coin(),coin(),coin()];
+  const sum = cs[0]+cs[1]+cs[2];
+  lines.push({coins:cs,sum});
+  showCoins(cs, animate);
+  renderYaos();
+  $("prog").textContent = lines.length<6 ? "已得 "+lines.length+" 爻，再摇 "+(6-lines.length)+" 次（下一爻：" + YN[lines.length] + "）" : "六爻已成";
+  if(lines.length===6){ renderResult(); $("one").disabled = $("all").disabled = true; }
+  return true;
+}
+
+$("one").onclick = ()=>toss(true);
+$("all").onclick = async ()=>{
+  $("one").disabled = $("all").disabled = true;
+  while(lines.length<6){ toss(true); await new Promise(r=>setTimeout(r,650)); }
+};
+$("reset").onclick = ()=>{
+  lines = []; $("result").classList.add("hide");
+  $("one").disabled = $("all").disabled = false;
+  idleCoins();
+  $("prog").textContent = "尚未起卦，共需摇 6 次，自初爻起";
+  renderYaos();
+};
+$("copy").onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(lastText); $("copy").textContent="已复制"; }
+  catch(e){ $("copy").textContent="复制被拦截，请手动截图"; }
+  setTimeout(()=>$("copy").textContent="复制结果",1200);
+};
+renderYaos(); idleCoins();
+</script>
+</body>
+</html>
